@@ -1,0 +1,48 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres_pgvector
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: backend_app
+    restart: always
+    depends_on:
+      - postgres
+    environment:
+      SPRING_R2DBC_HOST: postgres
+      SPRING_R2DBC_PORT: 5432
+      SPRING_R2DBC_USERNAME: postgres
+      SPRING_R2DBC_PASSWORD: postgres
+      SPRING_R2DBC_DATABASE: mydb
+
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "8080:8080"
+
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:3000"
+    container_name: react-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+
+volumes:
+  postgres_data:
